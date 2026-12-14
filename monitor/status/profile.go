@@ -12,6 +12,7 @@ type Profile struct {
 	Backup    *BackupStatus  `json:"backup,omitempty"`
 	Retention *CommandStatus `json:"retention,omitempty"`
 	Check     *CommandStatus `json:"check,omitempty"`
+	Copy      *CommandStatus `json:"copy,omitempty"`
 }
 
 func newProfile() *Profile {
@@ -107,6 +108,18 @@ func (p *Profile) CheckSuccess(summary monitor.Summary, stderr string) *Profile 
 // CheckError sets the error of the last check
 func (p *Profile) CheckError(err error, summary monitor.Summary, stderr string) *Profile {
 	p.Check = newError(err, summary.Duration, stderr)
+	return p
+}
+
+// CopySuccess indicates the last copy was successful
+func (p *Profile) CopySuccess(summary monitor.Summary, stderr string) *Profile {
+	p.Copy = newSuccess(summary.Duration, stderr)
+	return p
+}
+
+// CopyError sets the error of the last copy
+func (p *Profile) CopyError(err error, summary monitor.Summary, stderr string) *Profile {
+	p.Copy = newError(err, summary.Duration, stderr)
 	return p
 }
 

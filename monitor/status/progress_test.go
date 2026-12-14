@@ -1,8 +1,10 @@
 package status
 
 import (
+	"encoding/json"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/creativeprojects/resticprofile/config"
 	"github.com/creativeprojects/resticprofile/constants"
@@ -52,6 +54,44 @@ func TestProgressSuccess(t *testing.T) {
 	assert.True(t, status.Profiles[profileName].Backup.Success)
 	assert.Empty(t, status.Profiles[profileName].Backup.Error)
 	assert.Empty(t, status.Profiles[profileName].Backup.Stderr)
+}
+
+func TestProgressCopy(t *testing.T) {
+	fs := afero.NewMemMapFs()
+	profile := &config.Profile{Name: "daily", StatusFile: "status.json"}
+	progress := NewProgress(profile, newAferoStatus(fs, profile.StatusFile))
+	progress.Summary(constants.CommandBackup, monitor.Summary{Duration: time.Minute}, "", nil)
+
+	readCopy := func() CommandStatus {
+		t.Helper()
+		data, err := afero.ReadFile(fs, profile.StatusFile)
+		require.NoError(t, err)
+		var status struct {
+			Profiles map[string]map[string]CommandStatus `json:"profiles"`
+		}
+		require.NoError(t, json.Unmarshal(data, &status))
+		commands := status.Profiles[profile.Name]
+		assert.True(t, commands["backup"].Success)
+		assert.Equal(t, int64(60), commands["backup"].Duration)
+		require.Contains(t, commands, "copy")
+		return commands["copy"]
+	}
+
+	progress.Summary(constants.CommandCopy, monitor.Summary{Duration: 1500 * time.Millisecond}, "missing repository", errors.New("copy failed"))
+	failed := readCopy()
+	assert.False(t, failed.Success)
+	assert.NotZero(t, failed.Time)
+	assert.Equal(t, int64(2), failed.Duration)
+	assert.Equal(t, "copy failed", failed.Error)
+	assert.Equal(t, "missing repository", failed.Stderr)
+
+	progress.Summary(constants.CommandCopy, monitor.Summary{Duration: 5 * time.Second}, "", nil)
+	recovered := readCopy()
+	assert.True(t, recovered.Success)
+	assert.NotZero(t, recovered.Time)
+	assert.Equal(t, int64(5), recovered.Duration)
+	assert.Empty(t, recovered.Error)
+	assert.Empty(t, recovered.Stderr)
 }
 
 func TestProgressError(t *testing.T) {

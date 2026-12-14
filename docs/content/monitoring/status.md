@@ -9,7 +9,9 @@ aliases:
 
 If you need to send your backup results to a monitoring system, use the `run-after` and `run-after-fail` scripts.
 
-For simpler needs, resticprofile can generate a JSON file with details of the latest backup, forget, or check command. For example, I use a Zabbix agent to [check this file](https://github.com/creativeprojects/resticprofile/tree/master/contrib/zabbix) daily. Any monitoring system that reads JSON files can be integrated.
+For simpler needs, resticprofile can generate a JSON file with details of the latest backup, forget, check, or copy command. For example, I use a Zabbix agent to [check this file](https://github.com/creativeprojects/resticprofile/tree/master/contrib/zabbix) daily. Any monitoring system that reads JSON files can be integrated.
+
+The `copy` entry records the result of the last `restic copy` command separately from `backup`. For example, if the backup succeeds but the copy fails, `profiles.self.backup.success` stays `true` and `profiles.self.copy.success` is `false` for the `self` profile.
 
 To enable this, add the status file location as a parameter in your profile.
 

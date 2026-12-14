@@ -67,6 +67,10 @@ func (p *Progress) success(command string, summary monitor.Summary, stderr strin
 		status := p.getGenerator()
 		status.Profile(p.profile.Name).CheckSuccess(summary, stderr)
 		err = status.Save()
+	case constants.CommandCopy:
+		status := p.getGenerator()
+		status.Profile(p.profile.Name).CopySuccess(summary, stderr)
+		err = status.Save()
 	case constants.SectionConfigurationRetention, constants.CommandForget:
 		status := p.getGenerator()
 		status.Profile(p.profile.Name).RetentionSuccess(summary, stderr)
@@ -88,6 +92,10 @@ func (p *Progress) error(command string, summary monitor.Summary, stderr string,
 	case constants.CommandCheck:
 		status := p.getGenerator()
 		status.Profile(p.profile.Name).CheckError(fail, summary, stderr)
+		err = status.Save()
+	case constants.CommandCopy:
+		status := p.getGenerator()
+		status.Profile(p.profile.Name).CopyError(fail, summary, stderr)
 		err = status.Save()
 	case constants.SectionConfigurationRetention, constants.CommandForget:
 		status := p.getGenerator()
